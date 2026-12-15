@@ -1,0 +1,29 @@
+# Example systemd unit. Adjust paths/user, then:
+#   sudo cp panadoro-server.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now panadoro-server
+[Unit]
+Description=Panadoro self-hosted sync server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=panadoro
+Group=panadoro
+WorkingDirectory=/opt/panadoro-server
+EnvironmentFile=-/etc/panadoro-server.env
+Environment=PANADORO_HOST=0.0.0.0
+Environment=PANADORO_PORT=8787
+Environment=PANADORO_DATA_DIR=/var/lib/panadoro-server
+ExecStart=/usr/bin/python3 /opt/panadoro-server/panadoro_server.py
+Restart=on-failure
+RestartSec=3
+StateDirectory=panadoro-server
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/panadoro-server
+
+[Install]
+WantedBy=multi-user.target

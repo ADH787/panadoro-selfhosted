@@ -1,0 +1,17 @@
+# Android build output
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
+# Server runtime data and local config
+server/data/
+server/.env
+__pycache__/
+*.pyc
+*.db
+*.db-shm
+*.db-wal

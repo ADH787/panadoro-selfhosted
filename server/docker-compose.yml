@@ -1,0 +1,23 @@
+services:
+  panadoro:
+    build: .
+    image: panadoro-server:latest
+    container_name: panadoro-server
+    restart: unless-stopped
+    ports:
+      - "${PANADORO_PORT:-8787}:8787"
+    environment:
+      PANADORO_HOST: 0.0.0.0
+      PANADORO_PORT: 8787
+      PANADORO_DATA_DIR: /data
+      PANADORO_ALLOW_REGISTRATION: "${PANADORO_ALLOW_REGISTRATION:-true}"
+      PANADORO_TOKEN_TTL: "${PANADORO_TOKEN_TTL:-3600}"
+      PANADORO_REFRESH_TTL: "${PANADORO_REFRESH_TTL:-2592000}"
+      PANADORO_MAX_BODY_BYTES: "${PANADORO_MAX_BODY_BYTES:-8388608}"
+      PANADORO_PUBLIC_URL: "${PANADORO_PUBLIC_URL:-}"
+      PANADORO_AUTH_RATE_LIMIT: "${PANADORO_AUTH_RATE_LIMIT:-40}"
+    volumes:
+      - panadoro-data:/data
+
+volumes:
+  panadoro-data:
