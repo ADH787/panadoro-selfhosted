@@ -42,7 +42,11 @@ object SessionAlarmPlayer {
             when (audioManager?.ringerMode) {
                 AudioManager.RINGER_MODE_VIBRATE -> startVibration(app, durationMs)
                 AudioManager.RINGER_MODE_SILENT -> Unit
-                else -> startSound(app, durationMs)
+                else -> {
+                    // A normal phone rings and vibrates, like the system alarm.
+                    startSound(app, durationMs)
+                    startVibration(app, durationMs)
+                }
             }
         }
     }

@@ -49,6 +49,15 @@
                 android:value="focus_timer" />
         </service>
 
+        <service
+            android:name=".timer.AlarmRingService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="focus_alarm" />
+        </service>
+
         <receiver
             android:name=".timer.FocusAlarmReceiver"
             android:exported="false" />

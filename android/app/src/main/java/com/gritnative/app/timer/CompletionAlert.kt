@@ -20,8 +20,13 @@ import com.gritnative.app.data.formatMinutesShort
 /** Sound, vibration and a high-priority notification when a phase ends. */
 object CompletionAlert {
     const val CHANNEL_ALARM = "focus_alarm"
+    const val CHANNEL_VIBRATE = "focus_alarm_vibrate"
+    const val CHANNEL_QUIET = "focus_alarm_quiet"
+    @Deprecated("Old combined silent channel; kept so existing installs can ignore it.")
     const val CHANNEL_SILENT = "focus_alarm_silent"
     const val NOTIFICATION_ID = 2002
+
+    private val VIBRATION_PATTERN = longArrayOf(0L, 500L, 350L, 500L, 350L, 800L)
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -33,7 +38,7 @@ object CompletionAlert {
         ).apply {
             description = "Plays when a focus session or break ends"
             enableVibration(true)
-            vibrationPattern = longArrayOf(0, 260, 160, 260)
+            vibrationPattern = VIBRATION_PATTERN
             setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
@@ -44,19 +49,30 @@ object CompletionAlert {
             )
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
-        val silentChannel = NotificationChannel(
-            CHANNEL_SILENT,
+        val vibrateChannel = NotificationChannel(
+            CHANNEL_VIBRATE,
+            "Focus alarms (vibrate)",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Vibrates when a focus session or break ends in vibrate mode"
+            enableVibration(true)
+            vibrationPattern = VIBRATION_PATTERN
+            setSound(null, null)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+        val quietChannel = NotificationChannel(
+            CHANNEL_QUIET,
             "Focus alarms (silent)",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Announces phase changes without sound"
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 260, 160, 260)
+            description = "Shows phase changes without sound or vibration"
+            enableVibration(false)
             setSound(null, null)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         manager.createNotificationChannel(alarmChannel)
-        manager.createNotificationChannel(silentChannel)
+        manager.createNotificationChannel(vibrateChannel)
+        manager.createNotificationChannel(quietChannel)
     }
 
     fun notifyCompletion(context: Context, completion: PhaseCompletion) {
@@ -80,15 +96,26 @@ object CompletionAlert {
         }
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
         val ringerMode = audioManager?.ringerMode ?: android.media.AudioManager.RINGER_MODE_NORMAL
-        // Follow the phone's ringer mode exactly: normal phones ring, vibrate
-        // mode only buzzes (through SessionAlarmPlayer below), silent stays
-        // quiet. A notification channel with alarm sound can otherwise bypass
-        // the user's vibrate choice on some devices.
-        val audible = settings.alarmSound &&
-            ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL
         val vibrateOnly = settings.alarmSound &&
             ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE
-        val channel = if (audible) CHANNEL_ALARM else CHANNEL_SILENT
+        val audible = settings.alarmSound &&
+            ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL
+
+        // In vibrate mode the foreground ring service owns the buzz so a
+        // denied notification, a quiet channel or Focus DND cannot swallow it.
+        // The notification is still posted as a heads-up visual (quiet channel),
+        // and if the service refuses to start we fall back to the vibrate
+        // notification channel itself.
+        var directRing = false
+        var ringDuration = if (completion.focusCompleted) 20_000L else 4_000L
+        if (vibrateOnly) {
+            directRing = AlarmRingService.start(context, ringDuration)
+        }
+        val channel = when {
+            audible -> CHANNEL_ALARM
+            vibrateOnly -> if (directRing) CHANNEL_QUIET else CHANNEL_VIBRATE
+            else -> CHANNEL_QUIET
+        }
         val finishedFocus = completion.focusCompleted
         val tagName = completion.tag?.name ?: "Focus"
         val title = if (finishedFocus) "Focus complete · $tagName" else "Break complete"
@@ -107,6 +134,12 @@ object CompletionAlert {
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val stopIntent = PendingIntent.getService(
+            context,
+            1,
+            Intent(context, AlarmRingService::class.java).setAction(AlarmRingService.ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_focus)
             .setContentTitle(title)
@@ -117,20 +150,25 @@ object CompletionAlert {
             .setAutoCancel(true)
             .setContentIntent(openIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        if (!audible) builder.setSilent(true)
+            .addAction(R.drawable.ic_stat_pause, "Stop alarm", stopIntent)
+        if (channel == CHANNEL_QUIET) {
+            builder.setSilent(true)
+        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // Pre-O has no channels; give the notification its own pattern.
+            builder.setVibrate(VIBRATION_PATTERN)
+        }
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
         }
-        // If notifications are denied, the alarm channel was muted, or our own
-        // focus DND is holding the phone quiet, the notification cannot be the
-        // alarm. Play it ourselves and keep a strong reference until it
-        // finishes. In vibrate mode SessionAlarmPlayer only vibrates.
-        if (audible &&
+        // In normal mode the system alarm channel handles ring + vibration.
+        // If notifications are denied, the channel was muted, or our own focus
+        // DND is holding the phone quiet, let the foreground ring service play
+        // the alarm itself (normal -> sound + vibration, vibrate -> vibration).
+        if (audible && !directRing &&
             (!notificationAlarmCanSound(context) || FocusDnd.isBlocking)
         ) {
-            SessionAlarmPlayer.play(context)
-        } else if (vibrateOnly) {
-            SessionAlarmPlayer.play(context)
+            directRing = AlarmRingService.start(context, ringDuration)
+            if (!directRing) SessionAlarmPlayer.play(context, ringDuration)
         }
     }
 

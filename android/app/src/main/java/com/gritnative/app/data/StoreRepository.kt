@@ -1046,10 +1046,7 @@ object StoreRepository {
         val now = System.currentTimeMillis()
         mutate(saveImmediately = true) { store ->
             val current = store.timer ?: return@mutate store
-            val (withSession, _) = store.finalizeSession(current, false, deviceId, now)
-            withSession.copy(timer = withSession.makeTimer(
-                current.tagId, current.phase, current.cycle, false, deviceId, now
-            ))
+            store.resetTimerState(current, deviceId, now)
         }
         dispatchTimer()
     }

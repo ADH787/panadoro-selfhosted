@@ -635,6 +635,23 @@ fun Store.finalizeSession(
     return copy(focusSessions = sessions) to if (existed) null else session
 }
 
+/**
+ * Restart the current phase on the clock without advancing the cycle: a focus
+ * session at cycle 2 stays the second focus session (same phase, same cycle,
+ * same note and tag), just back at full duration and paused.
+ */
+fun Store.resetTimerState(
+    current: TimerState,
+    deviceId: String,
+    now: Long = System.currentTimeMillis()
+): Store {
+    val (withSession, _) = finalizeSession(current, false, deviceId, now)
+    val fresh = withSession.makeTimer(
+        current.tagId, current.phase, current.cycle, false, deviceId, now
+    )
+    return withSession.copy(timer = fresh.copy(note = current.note, taskId = current.taskId))
+}
+
 fun Store.advanceAfter(
     current: TimerState,
     deviceId: String,
