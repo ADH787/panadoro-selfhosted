@@ -17,11 +17,16 @@ It contains:
   storage, health endpoint, Docker / Compose / systemd support and an
   environment-variable settings list.
 
+## 2.2.2 highlights
+
+- The Focus reset button now resets the whole focus cycle: from any focus session, short break, long break or later cycle it returns to the first focus session (cycle 0) on the same tag, paused at full duration.
+- Build version is 2.2.2 (versionCode 43).
+
 ## 2.2.1 highlights
 
-- Reset in Focus restarts the current phase without advancing the cycle and keeps the session note and tag.
+- Focus reset behaviour was finalized in 2.2.2: reset returns to the first focus of the cycle.
 - Background completion alarms now use a foreground ring service and separate alarm/vibrate/quiet notification channels so they ring and vibrate on normal mode, vibrate on vibrate mode and stay quiet on silent mode even when the app is in the background.
-- Build version is 2.2.1 (versionCode 42).
+- Build version was 2.2.1 (versionCode 42).
 - The web app has a cleaner flat borderless UI at a larger comfortable scale, All time stats and ranks, expandable habit heatmaps, and persisted local-only login.
 
 ## Download
@@ -30,7 +35,7 @@ Get the latest APK from the **Releases** page:
 
 **https://github.com/ADH787/panadoro-selfhosted/releases/latest**
 
-The asset is named `panadoro-2.2.1-selfhosted.apk` (versionCode 42,
+The asset is named `panadoro-2.2.2-selfhosted.apk` (versionCode 43,
 application id `com.panadoro.app.selfhosted`).
 
 ## 1. Run the server
@@ -59,7 +64,7 @@ the full API reference.
 
 ## 2. Connect the Android app
 
-1. Install `panadoro-2.2.1-selfhosted.apk`.
+1. Install `panadoro-2.2.2-selfhosted.apk`.
 2. On the first screen enter your **Server URL** — for example
    `http://192.168.1.20:8787` or `https://panadoro.example.com` — and tap the
    sync icon to test it (`Connected · v1.0.0`).
