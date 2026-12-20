@@ -7,6 +7,7 @@ import com.gritnative.app.data.FirestoreSync
 import com.gritnative.app.data.LeaderboardService
 import com.gritnative.app.data.StoreRepository
 import com.gritnative.app.timer.CompletionAlert
+import com.gritnative.app.timer.FloatingBubbleWindow
 import com.gritnative.app.timer.FocusDnd
 import com.gritnative.app.timer.TimerCoordinator
 import com.gritnative.app.widgets.WidgetUpdater
@@ -53,10 +54,16 @@ class GritApp : Application() {
             // in-app alarm into a dark display instead of the notification.
             override fun onActivityResumed(activity: android.app.Activity) {
                 AppForeground.isForeground = true
+                // The floating bubble belongs to other apps; hide it the moment
+                // Panadoro comes back to the foreground.
+                FloatingBubbleWindow.sync(this@GritApp)
             }
 
             override fun onActivityPaused(activity: android.app.Activity) {
                 AppForeground.isForeground = false
+                // Leaving Panadoro hands the timer back to the system bubble
+                // (when the option is on and a phase is active or paused).
+                FloatingBubbleWindow.sync(this@GritApp)
             }
 
             override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}

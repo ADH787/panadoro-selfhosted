@@ -1,5 +1,11 @@
 package com.gritnative.app.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -41,7 +47,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import com.gritnative.app.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +64,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -63,6 +72,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.gritnative.app.data.Store
 import com.gritnative.app.data.StoreRepository
 import com.gritnative.app.data.TaskDraft
@@ -100,6 +112,7 @@ import com.gritnative.app.ui.components.ShapeBadge
 import com.gritnative.app.ui.components.StaggeredEntry
 import com.gritnative.app.ui.components.TagChip
 import com.gritnative.app.ui.components.tapHaptic
+import com.gritnative.app.ui.components.translateText
 import com.gritnative.app.ui.theme.Grit
 import com.gritnative.app.ui.theme.LocalPanadoro
 import com.gritnative.app.ui.theme.Symbol
@@ -126,9 +139,60 @@ fun FocusScreen(
 ) {
     val tags = store.activeTags
     val tag = store.activeTag
+    val settings by StoreRepository.settings.collectAsState()
     val colors = tagColors(tag)
     val timer = store.timer
     val running = timer?.running == true
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var awaitingBubbleOverlay by remember { mutableStateOf(false) }
+    val overlayPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { }
+
+    // Back from Android's "Display over other apps" screen: switch the bubble
+    // on only when the grant actually landed, matching the Settings toggle.
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && awaitingBubbleOverlay) {
+                awaitingBubbleOverlay = false
+                if (Settings.canDrawOverlays(context)) StoreRepository.setFloatingBubble(true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    fun toggleFloatingBubble() {
+        if (settings.floatingBubble) {
+            awaitingBubbleOverlay = false
+            StoreRepository.setFloatingBubble(false)
+        } else if (Settings.canDrawOverlays(context)) {
+            StoreRepository.setFloatingBubble(true)
+        } else {
+            awaitingBubbleOverlay = true
+            Toast.makeText(
+                context,
+                translateText("Allow “Display over other apps” to show the timer bubble"),
+                Toast.LENGTH_LONG
+            ).show()
+            runCatching {
+                overlayPermission.launch(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                )
+            }.onFailure {
+                awaitingBubbleOverlay = false
+                Toast.makeText(
+                    context,
+                    translateText("Could not open the overlay permission screen"),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
     val onBreak = timer != null && timer.phase != "focus"
     val duration = timer?.durationSec?.coerceAtLeast(1) ?: (tag?.focusMinutes ?: 25) * 60
     val phaseLabel = when (timer?.phase) {
@@ -188,7 +252,9 @@ fun FocusScreen(
                 },
                 paused = timer?.accumulatedSec?.let { it > 0.5 } == true && !running,
                 cycles = (tag?.cycles ?: 4).coerceAtLeast(1),
-                cycle = timer?.cycle ?: 0
+                cycle = timer?.cycle ?: 0,
+                floatingBubble = settings.floatingBubble,
+                onToggleFloatingBubble = { toggleFloatingBubble() }
             )
             }
         }
@@ -331,7 +397,9 @@ private fun FocusStage(
     progressAt: (Long) -> Float,
     paused: Boolean,
     cycles: Int,
-    cycle: Int
+    cycle: Int,
+    floatingBubble: Boolean,
+    onToggleFloatingBubble: () -> Unit
 ) {
     val colors = tagColors(tag)
     val palette = LocalPanadoro.current
@@ -417,8 +485,35 @@ private fun FocusStage(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                // The always-on toggle lives beside the phase, so the controls
-                // row below stays symmetric and play stays dead center.
+                // The floating-bubble and always-on toggles live beside the
+                // phase, so the controls row below stays symmetric and play
+                // stays dead center. The bubble button lights up while the
+                // bubble option is on and asks for overlay access if needed.
+                val bubbleContainer = when {
+                    // In the Panadoro skin the active state uses the skin's
+                    // orange accent (the same highlight as the Settings row),
+                    // not a cream disc that reads as a separate white button.
+                    floatingBubble && palette != null -> palette.orange
+                    floatingBubble -> colors.accent
+                    else -> controlContainer
+                }
+                val bubbleContent = when {
+                    floatingBubble && palette != null -> palette.ink
+                    floatingBubble -> colors.onSolid
+                    else -> controlContent
+                }
+                RoundIconButton(
+                    symbol = "floating_bubble",
+                    onClick = {
+                        tapHaptic(view)
+                        onToggleFloatingBubble()
+                    },
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    container = bubbleContainer,
+                    content = bubbleContent,
+                    filled = floatingBubble
+                )
                 RoundIconButton(
                     symbol = "bedtime",
                     onClick = {

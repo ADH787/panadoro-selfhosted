@@ -82,6 +82,8 @@ object GritSymbols {
     const val neurology = 57614
     const val inbox = 57686
     const val circle = 61258
+    /** The bundled font has no chat glyph; a ring reads closest beside it. */
+    const val floating_bubble = 61258
     const val light_mode = 58648
     const val dark_mode = 58652
     const val contrast = 60215
@@ -199,6 +201,7 @@ object GritSymbols {
         "neurology" to 57614,
         "inbox" to 57686,
         "circle" to 61258,
+        "floating_bubble" to 61258,
         "light_mode" to 58648,
         "dark_mode" to 58652,
         "contrast" to 60215,

@@ -17,6 +17,12 @@ It contains:
   storage, health endpoint, Docker / Compose / systemd support and an
   environment-variable settings list.
 
+## 2.2.3 highlights
+
+- **Floating timer bubble.** Settings → Alerts → Floating timer bubble keeps a draggable, edge-snapping chat-head timer over other apps, and a bubbles-icon button beside the moon button in the Focus card turns it on or off. It only shows after you leave Panadoro. Collapsed it shows just the countdown inside a wavy, themed progress ring; tapping opens a pill with play/pause and skip, double-tapping opens Panadoro, and dragging to the bottom-center X dismisses it. The ring flattens when paused.
+- **Session totals count correctly.** Finished sessions now anchor their recorded running time to the interval ending at completion instead of the old timer creation timestamp, so a timer that sat Ready or paused across days no longer dilutes today's total. Already-saved sessions are corrected on read, keeping Recent sessions, Today, Stats and Ranks in step.
+- Build version is 2.2.3-selfhosted (versionCode 44).
+
 ## 2.2.2 highlights
 
 - The Focus reset button now resets the whole focus cycle: from any focus session, short break, long break or later cycle it returns to the first focus session (cycle 0) on the same tag, paused at full duration.
@@ -35,7 +41,7 @@ Get the latest APK from the **Releases** page:
 
 **https://github.com/ADH787/panadoro-selfhosted/releases/latest**
 
-The asset is named `panadoro-2.2.2-selfhosted.apk` (versionCode 43,
+The asset is named `panadoro-2.2.3-selfhosted.apk` (versionCode 44,
 application id `com.panadoro.app.selfhosted`).
 
 ## 1. Run the server
@@ -64,7 +70,7 @@ the full API reference.
 
 ## 2. Connect the Android app
 
-1. Install `panadoro-2.2.2-selfhosted.apk`.
+1. Install `panadoro-2.2.3-selfhosted.apk`.
 2. On the first screen enter your **Server URL** — for example
    `http://192.168.1.20:8787` or `https://panadoro.example.com` — and tap the
    sync icon to test it (`Connected · v1.0.0`).

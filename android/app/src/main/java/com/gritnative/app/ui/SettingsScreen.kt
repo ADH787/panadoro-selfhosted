@@ -121,6 +121,8 @@ fun SettingsScreen(
     }
     var exactAlarmsEnabled by remember { mutableStateOf(canScheduleExactAlarms(context)) }
     var hasDndAccess by remember { mutableStateOf(FocusDnd.hasPolicyAccess(context)) }
+    var overlayAllowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    var awaitingOverlayGrant by remember { mutableStateOf(false) }
     val selfHosted = Backend.isSelfHosted
     var serverUrlInput by remember { mutableStateOf(if (selfHosted) Backend.serverUrl else "") }
     var serverStatus by remember { mutableStateOf("") }
@@ -171,6 +173,17 @@ fun SettingsScreen(
                 if (StoreRepository.currentSettings.focusDnd && !hasDndAccess) {
                     StoreRepository.setFocusDnd(false)
                 }
+                overlayAllowed = Settings.canDrawOverlays(context)
+                if (awaitingOverlayGrant) {
+                    // Back from Android's "Display over other apps" screen:
+                    // switch the bubble on only if the grant actually landed.
+                    awaitingOverlayGrant = false
+                    if (overlayAllowed) StoreRepository.setFloatingBubble(true)
+                } else if (StoreRepository.currentSettings.floatingBubble && !overlayAllowed) {
+                    // The overlay grant was revoked outside the app; turn the
+                    // switch off so the UI never promises a bubble that cannot show.
+                    StoreRepository.setFloatingBubble(false)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -187,6 +200,13 @@ fun SettingsScreen(
         ActivityResultContracts.StartActivityForResult()
     ) {
         exactAlarmsEnabled = canScheduleExactAlarms(context)
+    }
+    val overlayPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        // The ON_RESUME observer above completes the toggle once the grant is
+        // known; this keeps the local flag fresh for the permission row.
+        overlayAllowed = Settings.canDrawOverlays(context)
     }
     val exportBackup = rememberLauncherForActivityResult(
         SaveBackupDocument()
@@ -385,7 +405,7 @@ fun SettingsScreen(
         }
 
         item(key = "alerts") {
-            SettingsSection(title = "Alerts", symbol = "notifications", collapsible = true, initiallyExpanded = false, summary = "Alarm, DND, always-on display and permissions") {
+            SettingsSection(title = "Alerts", symbol = "notifications", collapsible = true, initiallyExpanded = false, summary = "Alarm, DND, always-on display, floating bubble and permissions") {
                 ToggleRow(
                     symbol = "alarm",
                     label = "Alarm sound",
@@ -424,6 +444,47 @@ fun SettingsScreen(
                         "it appears by itself after a quiet minute, or use the moon button on the focus stage",
                     checked = settings.alwaysOnDisplay,
                     onCheckedChange = { StoreRepository.setAlwaysOnDisplay(it) }
+                )
+                BoxDivider()
+                ToggleRow(
+                    symbol = "floating_bubble",
+                    label = "Floating timer bubble",
+                    description = "A draggable timer bubble stays on the screen edge over other apps — " +
+                        "tap it for play/pause and skip. Needs “Display over other apps”",
+                    checked = settings.floatingBubble,
+                    onCheckedChange = { enabled ->
+                        if (!enabled) {
+                            awaitingOverlayGrant = false
+                            StoreRepository.setFloatingBubble(false)
+                        } else if (Settings.canDrawOverlays(context)) {
+                            StoreRepository.setFloatingBubble(true)
+                        } else {
+                            awaitingOverlayGrant = true
+                            Toast.makeText(
+                                context,
+                                translateText("Allow “Display over other apps” to show the timer bubble"),
+                                Toast.LENGTH_LONG
+                            ).show()
+                            runCatching {
+                                overlayPermission.launch(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                )
+                            }.onFailure {
+                                awaitingOverlayGrant = false
+                                Toast.makeText(
+                                    context,
+                                    translateText("Could not open the overlay permission screen"),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    },
+                    accent = MaterialTheme.colorScheme.tertiary,
+                    accentContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                    accentOn = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 BoxDivider()
                 SettingsRow(

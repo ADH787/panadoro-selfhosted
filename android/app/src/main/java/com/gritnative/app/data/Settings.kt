@@ -37,6 +37,8 @@ data class AppSettings(
     val alarmSound: Boolean = true,
     /** Keep a dim countdown on screen while a focus phase runs. */
     val alwaysOnDisplay: Boolean = false,
+    /** Keep a draggable timer bubble docked to the screen edge over other apps. */
+    val floatingBubble: Boolean = false,
     /** Silence the phone while a focus phase runs; the alarm still rings. */
     val focusDnd: Boolean = false,
     /** The user chose "Continue without an account" on this install. */

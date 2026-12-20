@@ -285,6 +285,9 @@ class GritDomainTest {
 
         assertNotNull(session)
         assertEquals(15, session!!.durationSec)
+        // The span is anchored to the real elapsed time, not the old timer
+        // creation timestamp (which can be days earlier).
+        assertEquals(now - 15_000L, session.startedAt)
         assertEquals(1, store.focusSessions.size)
     }
 
@@ -508,17 +511,62 @@ class GritDomainTest {
     }
 
     @Test
-    fun `a paused midnight session spreads its recorded seconds proportionally`() {
+    fun `a paused or stale session counts its recorded time before the end`() {
         val firstDay = "2026-11-23"
         val secondDay = "2026-11-24"
-        // The wall clock spans thirty minutes, but only fifteen were focused.
+        // The timer object existed since 23:50, but only fifteen minutes were
+        // actually focused before it ended at 00:20. The idle time before it
+        // ran is ignored, so all fifteen minutes land on the end day.
         val parts = splitSessionByDay(
             spannedSession("s-paused", localMs(firstDay, 23, 50), localMs(secondDay, 0, 20), 900)
         )
 
-        assertEquals(2, parts.size)
-        assertEquals(300L, parts[0].seconds)
-        assertEquals(600L, parts[1].seconds)
+        assertEquals(1, parts.size)
+        assertEquals(secondDay, parts[0].dayKey)
+        assertEquals(900L, parts[0].seconds)
+    }
+
+    @Test
+    fun `a session whose timer sat ready for days stays on its completion day`() {
+        val oldDay = "2026-12-17"
+        val today = "2026-12-20"
+        // Started when the timer was first shown days ago, then ran 30 real
+        // minutes today. All 30 minutes belong to today, not to three days.
+        val parts = splitSessionByDay(
+            spannedSession("s-stale", localMs(oldDay, 10, 0), localMs(today, 22, 19), 1800)
+        )
+
+        assertEquals(1, parts.size)
+        assertEquals(today, parts[0].dayKey)
+        assertEquals(1800L, parts[0].seconds)
+    }
+
+    @Test
+    fun `a stale full session plus short sessions add up on the completion day`() {
+        val today = "2026-12-20"
+        val oldDay = "2026-12-17"
+        // The 30-minute timer object was created days earlier, then completed
+        // today; the 8- and 9-minute sessions ran normally. Today must read
+        // 30 + 8 + 9 = 47 minutes, not a diluted fraction of the 30.
+        val withTwo = emptyStore(device, now).copy(
+            focusSessions = listOf(
+                spannedSession("s-30", localMs(oldDay, 10, 0), localMs(today, 22, 19), 1800),
+                spannedSession("s-8", localMs(today, 22, 32), localMs(today, 22, 40), 480)
+            )
+        )
+        assertEquals(38, withTwo.todayFocusMinutes(today))
+        assertEquals(38, withTwo.tagTodayMinutes("", today))
+
+        val allThree = withTwo.copy(
+            focusSessions = withTwo.focusSessions + spannedSession(
+                "s-9",
+                localMs(today, 23, 11),
+                localMs(today, 23, 20),
+                540
+            )
+        )
+        assertEquals(47, allThree.todayFocusMinutes(today))
+        assertEquals(47, allThree.tagTodayMinutes("", today))
     }
 
     @Test

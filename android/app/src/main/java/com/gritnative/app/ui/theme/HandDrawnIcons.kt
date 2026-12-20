@@ -229,6 +229,7 @@ private class Doodle(
             "check_box" -> checkedBox(false)
             "indeterminate_check_box" -> checkedBox(true)
             "radio_button_unchecked", "circle" -> circle(12f, 12f, 7.5f)
+            "floating_bubble" -> floatingBubble()
             "delete", "delete_forever" -> trash(name == "delete_forever")
             "do_not_disturb_on" -> noEntry()
             "edit" -> pencil()
@@ -327,6 +328,20 @@ private class Doodle(
         line(12f, 10.4f, 17.4f, 10.4f)
         check(7.8f, 15.9f, 2.3f)
         line(12f, 16.1f, 17.4f, 16.1f)
+    }
+
+    /** A little cluster of three floating bubbles. */
+    private fun floatingBubble() {
+        if (filled) {
+            fill(
+                9.2f, 8.5f, 12.8f, 9.8f, 14.7f, 12.6f, 14.9f, 15.8f, 12.6f, 18.5f,
+                9.2f, 19.9f, 5.8f, 18.5f, 3.7f, 15.7f, 3.9f, 12.4f, 5.9f, 9.9f,
+                alpha = 0.20f
+            )
+        }
+        circle(9.2f, 14.2f, 5.7f)
+        circle(17.3f, 8.0f, 3.6f)
+        dot(18.4f, 17.2f, 1.6f)
     }
 
     private fun tomato() {

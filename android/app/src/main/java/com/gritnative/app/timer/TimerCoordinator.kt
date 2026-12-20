@@ -11,10 +11,14 @@ object TimerCoordinator {
 
     fun sync(context: Context, store: Store = StoreRepository.currentStore) {
         val timer = store.timer
-        if (timer?.running == true) {
+        val running = timer?.running == true
+        // A paused session still needs the service while the floating bubble
+        // is on screen, so its play button can resume it without reopening the app.
+        val bubble = FloatingBubbleWindow.isWanted(context, store, StoreRepository.currentSettings)
+        if (running || bubble) {
             runCatching { FocusTimerService.start(context) }
                 .onFailure { Log.w(TAG, "Could not start the timer service", it) }
-            AlarmScheduler.schedule(context, timer)
+            if (running) AlarmScheduler.schedule(context, timer) else AlarmScheduler.cancel(context)
         } else {
             runCatching { FocusTimerService.stop(context) }
             AlarmScheduler.cancel(context)

@@ -17,9 +17,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -34,6 +36,8 @@ import com.gritnative.app.data.Category
 import com.gritnative.app.data.Tag
 import com.gritnative.app.data.ThemeMode
 import com.gritnative.app.data.AppSettings
+import com.gritnative.app.timer.BubbleTheme
+import com.gritnative.app.timer.BubbleThemePalette
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.pow
@@ -194,6 +198,39 @@ fun GritTheme(
     // dozens of individual sizes.
     val baseDensity = LocalDensity.current
     val roomyDensity = Density(baseDensity.density, baseDensity.fontScale * 1.1f)
+    // The floating timer bubble lives in a system overlay outside Compose, so
+    // it gets a snapshot of the resolved theme (including dynamic colour and
+    // colour profiles) to match the active skin and tag accent.
+    val bubblePalette = BubbleThemePalette(
+        panadoro = handDrawn,
+        dark = dark,
+        primary = scheme.primary.toArgb(),
+        onPrimary = scheme.onPrimary.toArgb(),
+        primaryContainer = scheme.primaryContainer.toArgb(),
+        onPrimaryContainer = scheme.onPrimaryContainer.toArgb(),
+        secondary = scheme.secondary.toArgb(),
+        onSecondary = scheme.onSecondary.toArgb(),
+        secondaryContainer = scheme.secondaryContainer.toArgb(),
+        onSecondaryContainer = scheme.onSecondaryContainer.toArgb(),
+        tertiary = scheme.tertiary.toArgb(),
+        onTertiary = scheme.onTertiary.toArgb(),
+        tertiaryContainer = scheme.tertiaryContainer.toArgb(),
+        onTertiaryContainer = scheme.onTertiaryContainer.toArgb(),
+        error = scheme.error.toArgb(),
+        onError = scheme.onError.toArgb(),
+        errorContainer = scheme.errorContainer.toArgb(),
+        onErrorContainer = scheme.onErrorContainer.toArgb(),
+        onSurface = scheme.onSurface.toArgb(),
+        onSurfaceVariant = scheme.onSurfaceVariant.toArgb(),
+        surface = scheme.surface.toArgb(),
+        surfaceContainerLow = scheme.surfaceContainerLow.toArgb(),
+        success = extras.success.toArgb(),
+        onSuccess = extras.onSuccess.toArgb(),
+        successContainer = extras.successContainer.toArgb(),
+        onSuccessContainer = extras.onSuccessContainer.toArgb(),
+        field = extras.field.toArgb()
+    )
+    SideEffect { BubbleTheme.update(context, bubblePalette) }
 
     CompositionLocalProvider(
         LocalGritColors provides extras,

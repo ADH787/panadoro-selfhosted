@@ -41,12 +41,10 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                     CompletionAlert.notifyCompletion(appContext, completion)
                 }
                 val next = StoreRepository.currentStore.timer
-                if (next?.running == true) {
-                    TimerCoordinator.sync(appContext)
-                } else {
-                    AlarmScheduler.cancel(appContext)
-                    FocusTimerService.stop(appContext)
-                }
+                // The coordinator keeps the service alive for a paused bubble,
+                // and tears it down when neither a timer nor the bubble needs it.
+                TimerCoordinator.sync(appContext)
+                if (next?.running != true) AlarmScheduler.cancel(appContext)
             } finally {
                 pending.finish()
             }

@@ -1,4 +1,4 @@
-# Panadoro 2.2.2
+# Panadoro 2.2.0
 
 Native Kotlin/Jetpack Compose build of the merged Panadoro habit tracker and
 Tomato focus timer. The UI data model and Firebase wire format are compatible
@@ -21,19 +21,25 @@ The self-hosted edition lives in its own repository:
 **https://github.com/ADH787/panadoro-selfhosted** (source, server and APK).
 The server is `server/panadoro_server.py` there; see `server/README.md`.
 
-## 2.2.2 highlights
+## What's new in 2.2.3
 
-- The Focus reset button now resets the whole focus cycle: from any focus session, short break, long break or later cycle it returns to the first focus session (cycle 0) on the same tag, paused at full duration.
-- Build version is 2.2.2 (versionCode 43).
+- **Floating timer bubble.** Settings → Alerts → Floating timer bubble keeps a
+  draggable, chat-head style timer over other apps, and a bubbles-icon button
+  beside the moon button in the Focus card turns it on or off. It only appears
+  after you leave Panadoro. Collapsed, it shows only the countdown inside a
+  circular wavy progress ring; tapping opens a compact pill with play/pause and
+  skip, double-tapping opens Panadoro, and dragging it to the bottom-center X
+  dismisses it and turns the option off. The bubble has no outline or shadow,
+  follows the active theme, colour profile/Material You and tag accent, and
+  flattens its ring when paused.
+- **Session totals count correctly.** A finished phase's recorded running time
+  is now attributed to the interval ending at its completion time instead of
+  the old timer creation timestamp, so a timer that sat Ready or paused for
+  days no longer spreads a 30-minute session across idle days. Already-saved
+  sessions are corrected too, and Today / Stats / Ranks stay in step.
+- Build version is 2.2.3 (versionCode 44).
 
-## 2.2.1 highlights
-
-- Focus reset behaviour was finalized in 2.2.2: reset returns to the first focus of the cycle.
-- Background completion alarms now use a foreground ring service and separate alarm/vibrate/quiet notification channels so they ring and vibrate on normal mode, vibrate on vibrate mode and stay quiet on silent mode even when the app is in the background.
-- Build version was 2.2.1 (versionCode 42).
-- The web app has a cleaner flat borderless UI at a larger comfortable scale, All time stats and ranks, expandable habit heatmaps, and persisted local-only login.
-
-## What's new in 2.2.0
+## What's new in 2.2.2
 
 - **Stats loads fast and scrolls smoothly.** The six cards now sit in a lazy
   list, every aggregate is computed once per store/range change, per-card

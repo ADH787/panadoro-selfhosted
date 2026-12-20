@@ -1,5 +1,6 @@
 package com.gritnative.app.ui.theme
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -8,7 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -105,6 +110,35 @@ private fun Modifier.centerInIconBox(): Modifier = layout { measurable, constrai
 }
 
 /**
+ * A cluster of floating bubbles for classic themes: one large ring, a medium
+ * ring and a small solid bubble. It reads as bubbles rather than a chat or
+ * window glyph and stays crisp at button size.
+ */
+@Composable
+private fun FloatingBubbleGlyph(modifier: Modifier, color: Color, filled: Boolean) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = side / 24f
+        val stroke = Stroke(
+            width = (side * 0.11f).coerceAtLeast(1.5f),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round
+        )
+        val bigCenter = Offset(9.2f * s, 14.2f * s)
+        val bigRadius = 5.7f * s
+        val mediumCenter = Offset(17.3f * s, 8.0f * s)
+        val mediumRadius = 3.6f * s
+        if (filled) {
+            drawCircle(color.copy(alpha = 0.18f), bigRadius, bigCenter)
+            drawCircle(color.copy(alpha = 0.18f), mediumRadius, mediumCenter)
+        }
+        drawCircle(color, bigRadius, bigCenter, style = stroke)
+        drawCircle(color, mediumRadius, mediumCenter, style = stroke)
+        drawCircle(color, 1.6f * s, Offset(18.4f * s, 17.2f * s))
+    }
+}
+
+/**
  * A Material Symbols Rounded glyph. The font is subset to the symbols this app
  * uses, so it stays a few kilobytes instead of a 15 MB variable font.
  *
@@ -123,7 +157,9 @@ fun Symbol(
 ) {
     // In the Panadoro skin the Material Symbols font is never painted: every
     // glyph comes from the hand-drawn set instead, including picker choices,
-    // status badges and buttons. Classic themes keep the font below.
+    // status badges and buttons. Classic themes keep the font below, except
+    // for the floating-bubble glyph: the bundled font subset has no chat
+    // bubble, so it is drawn directly in both themes.
     if (LocalPanadoro.current != null) {
         HandDrawnSymbol(
             name = name,
@@ -132,6 +168,10 @@ fun Symbol(
             color = color,
             filled = filled
         )
+        return
+    }
+    if (name == "floating_bubble") {
+        FloatingBubbleGlyph(modifier.size(size), color, filled)
         return
     }
     val cp = codeFor(name)

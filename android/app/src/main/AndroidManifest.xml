@@ -12,9 +12,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- The always-on display: the overlay permission lets the dim countdown
-         draw over other apps and the lock screen, and the full-screen intent
-         turns the display back on when the phone is locked mid-session. -->
+    <!-- The always-on display and the floating timer bubble both draw over
+         other apps: the overlay permission lets them sit above other apps,
+         and the full-screen intent turns the display back on when the phone
+         is locked mid-session. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 

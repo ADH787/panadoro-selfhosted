@@ -620,7 +620,11 @@ fun Store.finalizeSession(
         tagId = value.tagId,
         taskId = value.taskId,
         phase = value.phase,
-        startedAt = value.startedAt.takeIf { it > 0 } ?: (now - elapsed * 1000L),
+        // A timer can sit Ready or paused for days before it actually runs.
+        // Its recorded running time ends at `now`, so anchor the wall-clock
+        // span to the elapsed time instead of the old creation timestamp;
+        // otherwise per-day stats spread the session across idle days.
+        startedAt = now - elapsed * 1000L,
         endedAt = now,
         durationSec = elapsed,
         plannedSec = value.durationSec.coerceAtLeast(1),
@@ -701,11 +705,18 @@ data class SessionPart(
 fun splitSessionByDay(session: FocusSession): List<SessionPart> {
     val duration = session.durationSec.coerceAtLeast(0).toLong()
     if (duration <= 0) return emptyList()
-    val start = session.startedAt
+    val recordedStart = session.startedAt
     val end = session.endedAt
-    if (start <= 0 || end <= start) {
+    if (recordedStart <= 0 || end <= recordedStart) {
         return listOf(SessionPart(dateKey(end), end, end, duration))
     }
+    // A finished session records only the time actually spent running, but
+    // its old startedAt may be days earlier (a timer can sit Ready or paused
+    // before it is used). Spread the recorded seconds over the interval that
+    // ends at `endedAt` and is no longer than the recorded duration itself, so
+    // a 30-minute session completed today counts all 30 minutes today. For a
+    // genuinely contiguous overnight session this is identical to startedAt.
+    val start = maxOf(recordedStart, end - duration * 1000L)
     // Fast path: the vast majority of sessions sit inside one local day. Avoid
     // the timezone/midnight walk when both ends share a date key.
     val startKey = dateKey(start)

@@ -64,6 +64,7 @@ object StoreRepository {
     private const val PREF_AMOLED = "amoled"
     private const val PREF_WEEK_MONDAY = "weekStartMonday"
     private const val PREF_AOD = "alwaysOnDisplay"
+    private const val PREF_FLOATING_BUBBLE = "floatingBubble"
     private const val PREF_FOCUS_DND = "focusDnd"
     private const val PREF_AUTH_SKIPPED = "authSkipped"
     private const val PREF_SHOW_COMPLETED = "showCompleted"
@@ -154,6 +155,7 @@ object StoreRepository {
                 autoSync = prefs.getBool(PREF_AUTO_SYNC, true),
                 alarmSound = prefs.getBool(PREF_ALARM_SOUND, true),
                 alwaysOnDisplay = prefs.getBool(PREF_AOD, false),
+                floatingBubble = prefs.getBool(PREF_FLOATING_BUBBLE, false),
                 focusDnd = prefs.getBool(PREF_FOCUS_DND, false),
                 authSkipped = prefs.getBool(PREF_AUTH_SKIPPED, false),
                 lastSyncAt = prefs.getString(PREF_LAST_SYNC),
@@ -402,6 +404,14 @@ object StoreRepository {
     fun setAlwaysOnDisplay(enabled: Boolean) {
         prefs.putBool(PREF_AOD, enabled)
         updateSettings { it.copy(alwaysOnDisplay = enabled) }
+    }
+
+    fun setFloatingBubble(enabled: Boolean) {
+        prefs.putBool(PREF_FLOATING_BUBBLE, enabled)
+        updateSettings { it.copy(floatingBubble = enabled) }
+        // The timer observer starts or stops the foreground service so the
+        // bubble appears/disappears immediately, even while the app is open.
+        dispatchTimer()
     }
 
     fun setFocusDnd(enabled: Boolean) {
