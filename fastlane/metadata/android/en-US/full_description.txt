@@ -1,0 +1,32 @@
+Panadoro Self-hosted is a calm habit tracker, task list and tagged focus timer in one app, with your data on a server you run instead of a cloud account.
+
+Nothing in this edition talks to Firebase. It syncs only with your own Panadoro server (the single-file Python server in the same repository), using SQLite storage and email/password accounts. The server URL, self-signed certificate trust, background sync interval and sign-in are all managed in Settings.
+
+<b>Habits</b>
+- Weekly schedules, targets, categories, notes and 12-week heatmaps
+- One-tap check-ins and streaks that keep you on track
+- A confetti celebration when every habit is done
+
+<b>Tasks</b>
+- Priorities, subtasks, due dates and tags
+- One straight list where finished items glide to the end
+
+<b>Focus timer</b>
+- Pomodoro-style focus sessions with short and long breaks, per-tag plans and session history
+- Midnight-accurate stats: sessions crossing midnight are split so each day gets the time that actually happened on it
+- A draggable floating timer bubble over other apps
+- Do Not Disturb while focusing, an always-on display countdown and completion alarms that follow the ringer mode
+
+<b>Stats and Ranks</b>
+- Focus rhythm charts, heatmaps, time-of-day buckets and per-tag consistency
+- Optional Ranks leaderboard across your self-hosted accounts — only the public tags you choose are shared
+
+<b>Widgets and themes</b>
+- Resizable habit, task and focus home-screen widgets with working quick actions
+- Material You dynamic colour, System/Light/Dark themes and the hand-drawn Panadoro skin
+- English and Arabic (RTL) interface
+
+<b>Run your own server</b>
+The server needs only Python 3.9+ (standard library only), or run it with Docker, Docker Compose or the included systemd unit. See the server README in the source repository for every environment setting and API endpoint.
+
+No ads, no trackers, no Google Play services. GPL-3.0-only.

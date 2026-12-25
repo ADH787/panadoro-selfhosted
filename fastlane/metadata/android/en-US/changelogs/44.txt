@@ -1,0 +1,2 @@
+- Floating timer bubble: a draggable, edge-snapping timer over other apps with pause, skip and drag-to-dismiss on a themed wavy progress ring.
+- Focus session totals now count only the time a phase actually ran up to its completion, so Today, Stats and Ranks are accurate even for timers that sat ready or paused across days.
